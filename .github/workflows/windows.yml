@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.gitattributes'
+      - 'native-macos/**'
       - 'native-windows/src/**'
       - 'native-windows/tests/**'
       - 'native-windows/tools/**'
@@ -30,6 +31,7 @@ on:
   pull_request:
     paths:
       - '.gitattributes'
+      - 'native-macos/**'
       - 'native-windows/src/**'
       - 'native-windows/tests/**'
       - 'native-windows/tools/**'
