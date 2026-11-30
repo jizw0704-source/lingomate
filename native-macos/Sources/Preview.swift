@@ -272,7 +272,8 @@ enum Preview {
         return true
       }
       commitMixed(
-        index: state.active, sense: event.modifierFlags.contains(.shift) ? state.sense : nil)
+        index: state.active, sense: event.modifierFlags.contains(.shift) ? state.sense : nil,
+        keyboardSelection: true)
       return true
     case 51:
       guard !state.input.isEmpty else { return false }
@@ -294,12 +295,13 @@ enum Preview {
         return true
       }
       guard state.appendLetters(characters) else { return false }
+      TypewriterSound.current.play()
     }
     refreshMixed()
     return true
   }
 
-  static func commitMixed(index: Int, sense: Int?) {
+  static func commitMixed(index: Int, sense: Int?, keyboardSelection: Bool = false) {
     guard let frame = state.frame, frame.candidates.indices.contains(index),
       let engine = Runtime.engine
     else { return }
@@ -321,6 +323,7 @@ enum Preview {
         : englishFragment.formatted(
           committed, enabled: EnglishInputPreferences.current.capitalizeFragments)
       text?.stringValue += output
+      if sense == nil && keyboardSelection { TypewriterSound.current.play(selection: true) }
       englishFragment.observe(output)
       punctuation.confirm(sense == nil ? .chinese : .english)
       refreshMixed()
