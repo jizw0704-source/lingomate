@@ -3,6 +3,10 @@ import AppKit
 import InputMethodKit
 
 let arguments = CommandLine.arguments
+if arguments.contains("--typewriter-sound-test") {
+  TypewriterSoundTests.run()
+  exit(0)
+}
 if arguments.contains("--fixed-expression-test") {
   FixedExpressionTests.run()
   exit(0)
@@ -194,6 +198,7 @@ let previewTheme: AppearanceChoice? = {
 AppearanceSettings.configure(
   isolated: isPreview || arguments.contains("--isolated-appearance"), initial: previewTheme)
 CandidatePreferences.configure(isolated: isPreview)
+TypewriterSound.configure(isolated: isPreview)
 EnglishInputPreferences.configure(isolated: isPreview)
 if isPreview && arguments.contains("--preview-hide-pos") {
   CandidatePreferences.current.select(false)

@@ -237,6 +237,33 @@ final class SettingsController: NSObject, NSWindowDelegate {
           ("开启记忆", value?.remember == true, .remember(true)),
           ("暂停新增记忆（保留已有词）", value?.remember == false, .remember(false)),
         ])
+      add(NativeTheme.label("打字音效", size: 14, weight: .medium), to: stack)
+      let sound = TypewriterSound.current
+      for tone in TypingSoundTone.allCases {
+        let button = ActionButton((sound.tone == tone ? "✓ " : "") + tone.title) { [weak self] in
+          sound.apply(tone: tone, volume: sound.volume)
+          self?.showInput()
+        }
+        button.alignment = .left
+        add(button, to: stack)
+      }
+      let audition = ActionButton("试听当前音色") { sound.play() }
+      audition.isEnabled = sound.tone != .off
+      add(audition, to: stack)
+      if preview && Preview.mixedPreview {
+        let back = ActionButton("返回试写") { Preview.window?.makeKeyAndOrderFront(nil) }
+        add(back, to: stack)
+      }
+      add(NativeTheme.label("音量：\(sound.volume)%", size: 13, secondary: true), to: stack)
+      let levels = row(
+        [0, 25, 50, 75, 100].map { level in
+          ActionButton("\(level)%") { [weak self] in
+            sound.apply(tone: sound.tone, volume: level)
+            self?.showInput()
+          }
+        })
+      levels.distribution = .fillEqually
+      add(levels, to: stack)
       let refresh = ActionButton("刷新输入设置") { [weak self] in self?.input.refresh() }
       refresh.isEnabled = !input.waiting
       add(refresh, to: stack)

@@ -101,6 +101,14 @@ final class BilingualInputController: IMKInputController {
       guard Runtime.typingMode == .chinese else {
         englishFragment.reset()
         InputDiagnostics.englishPassThroughs += 1
+        if event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+          let text = event.characters, text.count == 1,
+          text.unicodeScalars.allSatisfy({
+            (65...90).contains($0.value) || (97...122).contains($0.value)
+          })
+        {
+          TypewriterSound.current.play()
+        }
         return false
       }
       let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -182,7 +190,8 @@ final class BilingualInputController: IMKInputController {
         if !event.isARepeat {
           submit(
             index: state.active,
-            sense: flags.contains(.shift) && Runtime.bilingual ? state.sense : nil)
+            sense: flags.contains(.shift) && Runtime.bilingual ? state.sense : nil,
+            keyboardSelection: true)
         }
         return true
       case 36, 76:
@@ -224,7 +233,7 @@ final class BilingualInputController: IMKInputController {
       if !state.input.isEmpty, let digit = Int(characters), (1...5).contains(digit) {
         if !event.isARepeat {
           if let index = state.indexOnPage(digit - 1) {
-            submit(index: index)
+            submit(index: index, keyboardSelection: true)
           } else {
             NSSound.beep()
           }
@@ -238,6 +247,7 @@ final class BilingualInputController: IMKInputController {
         return submitPunctuation(characters, action: action)
       }
       if state.appendLetters(characters) {
+        TypewriterSound.current.play()
         refresh()
         return true
       }
@@ -326,7 +336,9 @@ final class BilingualInputController: IMKInputController {
       punctuationLabel: punctuation.label(mode: Runtime.punctuationMode))
   }
 
-  @discardableResult private func submit(index: Int, sense: Int? = nil) -> Bool {
+  @discardableResult private func submit(
+    index: Int, sense: Int? = nil, keyboardSelection: Bool = false
+  ) -> Bool {
     guard let textClient, !IsSecureEventInputEnabled() else {
       discard()
       return false
@@ -377,6 +389,7 @@ final class BilingualInputController: IMKInputController {
         : englishFragment.formatted(
           original, enabled: EnglishInputPreferences.current.capitalizeFragments)
       textClient.insertText(output, replacementRange: noReplacement)
+      if sense == nil && keyboardSelection { TypewriterSound.current.play(selection: true) }
       englishFragment.observe(output)
       InputDiagnostics.insertCalls += 1
       punctuation.confirm(sense == nil ? .chinese : .english)
